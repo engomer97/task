@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="ar" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>3D To-Do App | العربية / English</title>
+  <!-- Google Fonts & Font Awesome Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&family=Cairo:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', 'Cairo', sans-serif;
+      background: radial-gradient(circle at 10% 30%, rgba(15, 25, 45, 0.95), rgba(5, 12, 24, 0.98));
+      min-height: 100vh;
+      padding: 2rem 1.5rem;
+      transition: background 0.3s ease, color 0.2s ease;
+    }
+
+    /* Dark/Light mode variables */
+    :root {
+      --bg-gradient-start: rgba(15, 25, 45, 0.95);
+      --bg-gradient-end: rgba(5, 12, 24, 0.98);
+      --card-bg: rgba(255, 255, 255, 0.12);
+      --card-border: rgba(255, 255, 255, 0.2);
+      --text-primary: #f0f3fa;
+      --text-secondary: #cbd5e6;
+      --input-bg: rgba(255, 255, 255, 0.08);
+      --input-border: rgba(255, 255, 255, 0.2);
+      --shadow: 0 25px 40px -12px rgba(0, 0, 0, 0.35);
+      --accent: #6c5ce7;
+      --accent-hover: #8b7cf2;
+      --complete-color: #10b981;
+      --delete-color: #ef4444;
+      --edit-color: #f59e0b;
+      --pending-badge: #f59e0b;
+    }
+
+    body.light-mode {
+      --bg-gradient-start: #eef2f9;
+      --bg-gradient-end: #d9e2ef;
+      --card-bg: rgba(255, 255, 255, 0.7);
+      --card-border: rgba(255, 255, 255, 0.9);
+      --text-primary: #1e293b;
+      --text-secondary: #334155;
+      --input-bg: rgba(255, 255, 255, 0.6);
+      --input-border: rgba(0, 0, 0, 0.1);
+      --shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.1);
+    }
+
+    /* RTL Support */
+    body[dir="rtl"] {
+      text-align: right;
+    }
+
+    body[dir="ltr"] {
+      text-align: left;
+    }
+
+    button, input, textarea {
+      font-family: inherit;
+      background: none;
+      border: none;
+      outline: none;
+    }
+
+    .app-wrapper {
+      max-width: 1000px;
+      margin: 0 auto;
+      backdrop-filter: blur(2px);
+    }
+
+    /* header with language & dark mode */
+    .app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .title-section h1 {
+      font-size: 2.3rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #ffffff, #a5b4fc);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      letter-spacing: -0.5px;
+      text-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    .title-section p {
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      margin-top: 0.3rem;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 0.8rem;
+      align-items: center;
+    }
+
+    .lang-toggle, .dark-toggle {
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--card-border);
+      border-radius: 60px;
+      padding: 0.6rem 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      color: var(--text-primary);
+      font-weight: 500;
+      font-size: 0.9rem;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.1);
+    }
+
+    .lang-toggle:hover, .dark-toggle:hover {
+      transform: scale(1.02);
+      background: var(--card-border);
+    }
+
+    /* controls bar */
+    .controls-bar {
+      display: flex;
+      gap: 0.8rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.8rem;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .filter-group {
+      display: flex;
+      gap: 0.5rem;
+      background: var(--card-bg);
+      backdrop-filter: blur(8px);
+      padding: 0.3rem;
+      border-radius: 48px;
+      border: 1px solid var(--card-border);
+    }
+
+    .filter-btn {
+      padding: 0.5rem 1.2rem;
+      border-radius: 40px;
+      font-weight: 600;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: var(--text-secondary);
+      background: transparent;
+    }
+
+    .filter-btn.active {
+      background: var(--accent);
+      color: white;
+      box-shadow: 0 5px 12px rgba(108, 92, 231, 0.4);
+    }
+
+    .sort-btn {
+      background: var(--card-bg);
+      backdrop-filter: blur(8px);
+      padding: 0.5rem 1.2rem;
+      border-radius: 40px;
+      border: 1px solid var(--card-border);
+      color: var(--text-primary);
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: all 0.2s;
+    }
+
+    .sort-btn:hover {
+      background: var(--card-border);
+    }
+
+    /* glass card 3D */
+    .glass-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(14px);
+      border-radius: 2rem;
+      border: 1px solid var(--card-border);
+      box-shadow: var(--shadow);
+      transition: transform 0.2s ease, box-shadow 0.2s;
+      padding: 1.5rem;
+      margin-bottom: 1.8rem;
+    }
+
+    .glass-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 30px 45px -12px rgba(0, 0, 0, 0.4);
+    }
+
+    .form-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .input-field {
+      flex: 1;
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      border-radius: 1.5rem;
+      padding: 0.85rem 1.2rem;
+      font-size: 0.95rem;
+      color: var(--text-primary);
+      transition: all 0.2s;
+    }
+
+    .input-field:focus {
+      border-color: var(--accent);
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(108, 92, 231, 0.3);
+    }
+
+    .textarea-field {
+      flex: 2;
+      resize: vertical;
+    }
+
+    .date-field {
+      width: 180px;
+    }
+
+    .submit-btn {
+      background: var(--accent);
+      border: none;
+      padding: 0 1.8rem;
+      border-radius: 2rem;
+      font-weight: 600;
+      color: white;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 0.95rem;
+    }
+
+    .submit-btn:hover {
+      background: var(--accent-hover);
+      transform: scale(1.02);
+    }
+
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .task-item {
+      background: var(--card-bg);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--card-border);
+      border-radius: 1.5rem;
+      padding: 1rem 1.2rem;
+      transition: all 0.25s ease;
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .task-item:hover {
+      transform: translateX(6px) scale(1.01);
+      border-color: var(--accent);
+    }
+
+    body[dir="rtl"] .task-item:hover {
+      transform: translateX(-6px) scale(1.01);
+    }
+
+    .task-content {
+      flex: 3;
+    }
+
+    .task-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      word-break: break-word;
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      flex-wrap: wrap;
+    }
+
+    .completed-title {
+      text-decoration: line-through;
+      opacity: 0.65;
+    }
+
+    .task-desc {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      margin-top: 0.3rem;
+      word-break: break-word;
+    }
+
+    .task-meta {
+      display: flex;
+      gap: 0.7rem;
+      align-items: center;
+      margin-top: 0.5rem;
+      font-size: 0.7rem;
+      flex-wrap: wrap;
+    }
+
+    .due-date {
+      background: rgba(0,0,0,0.2);
+      padding: 0.2rem 0.7rem;
+      border-radius: 30px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .status-badge {
+      padding: 0.2rem 0.7rem;
+      border-radius: 30px;
+      font-weight: 600;
+      font-size: 0.7rem;
+    }
+
+    .status-pending {
+      background: var(--pending-badge);
+      color: #1e1a2f;
+    }
+
+    .status-completed {
+      background: var(--complete-color);
+      color: white;
+    }
+
+    .task-actions {
+      display: flex;
+      gap: 0.7rem;
+      align-items: center;
+    }
+
+    .icon-btn {
+      background: rgba(255,255,255,0.1);
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: 0.2s;
+      color: var(--text-primary);
+      font-size: 1rem;
+    }
+
+    .icon-btn:hover {
+      transform: scale(1.1);
+    }
+
+    .complete-btn:hover {
+      background: var(--complete-color);
+      color: white;
+    }
+    .edit-btn:hover {
+      background: var(--edit-color);
+      color: white;
+    }
+    .delete-btn:hover {
+      background: var(--delete-color);
+      color: white;
+    }
+
+    .empty-message {
+      text-align: center;
+      padding: 2.5rem;
+      color: var(--text-secondary);
+      font-style: italic;
+    }
+
+    .edit-form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+      width: 100%;
+    }
+    .edit-input, .edit-textarea, .edit-date {
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      border-radius: 1rem;
+      padding: 0.5rem 0.8rem;
+      color: var(--text-primary);
+    }
+    .edit-actions {
+      display: flex;
+      gap: 0.8rem;
+    }
+    .save-edit {
+      background: var(--accent);
+      padding: 0.4rem 1rem;
+      border-radius: 2rem;
+      color: white;
+      font-weight: 500;
+    }
+    .cancel-edit {
+      background: rgba(255,255,255,0.2);
+      padding: 0.4rem 1rem;
+      border-radius: 2rem;
+    }
+
+    @media (max-width: 680px) {
+      .form-row {
+        flex-direction: column;
+      }
+      .task-actions {
+        margin-left: auto;
+      }
+      body[dir="rtl"] .task-actions {
+        margin-left: 0;
+        margin-right: auto;
+      }
+    }
+  </style>
+</head>
+<body dir="ltr">
+  <div id="root"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/react@18.2.0/umd/react.development.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/react-dom@18.2.0/umd/react-dom.development.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/babel-standalone@6.26.0/babel.min.js"></script>
+
+  <script type="text/babel">
+    // ----- Translation Object -----
+    const translations = {
+      en: {
+        appTitle: "3D TaskFlow",
+        appSubtitle: "Glassmorphic • Smart tasks • Elevate productivity",
+        taskTitlePlaceholder: "Task title *",
+        optionalDescPlaceholder: "Optional description...",
+        addTask: "Add Task",
+        filterAll: "All",
+        filterPending: "Pending",
+        filterCompleted: "Completed",
+        sortByDate: "Sort by date",
+        sortByDateAsc: "Sort by date ↑",
+        sortByDateDesc: "Sort by date ↓",
+        noTasks: "No tasks yet. Add your first task!",
+        statusDone: "✓ Done",
+        statusPending: "○ Pending",
+        noDueDate: "No due date",
+        editSave: "Save",
+        editCancel: "Cancel",
+        darkModeToggle: "Dark Mode",
+        lightModeToggle: "Light Mode",
+        languageToggle: "العربية",
+        completeBtnTitle: "Mark complete",
+        undoBtnTitle: "Mark pending",
+        editBtnTitle: "Edit",
+        deleteBtnTitle: "Delete"
+      },
+      ar: {
+        appTitle: "تاسك فلو ثلاثي الأبعاد",
+        appSubtitle: "تصميم زجاجي • مهام ذكية • أنتاجية متطورة",
+        taskTitlePlaceholder: "عنوان المهمة *",
+        optionalDescPlaceholder: "وصف اختياري...",
+        addTask: "أضف مهمة",
+        filterAll: "الكل",
+        filterPending: "قيد الانتظار",
+        filterCompleted: "مكتملة",
+        sortByDate: "ترتيب حسب التاريخ",
+        sortByDateAsc: "ترتيب حسب التاريخ ↑",
+        sortByDateDesc: "ترتيب حسب التاريخ ↓",
+        noTasks: "لا توجد مهام بعد. أضف مهمتك الأولى!",
+        statusDone: "✓ مكتملة",
+        statusPending: "○ معلقة",
+        noDueDate: "لا يوجد تاريخ",
+        editSave: "حفظ",
+        editCancel: "إلغاء",
+        darkModeToggle: "الوضع الليلي",
+        lightModeToggle: "الوضع النهاري",
+        languageToggle: "English",
+        completeBtnTitle: "تحديد كمكتملة",
+        undoBtnTitle: "تراجع عن الإكمال",
+        editBtnTitle: "تعديل",
+        deleteBtnTitle: "حذف"
+      }
+    };
+
+    const STORAGE_KEY = 'modern_3d_todo_app';
+
+    const saveToLocal = (tasks) => {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    };
+
+    const loadFromLocal = () => {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        try {
+          return JSON.parse(stored);
+        } catch(e) { return []; }
+      }
+      return [
+        { id: '1', title: 'تصميم واجهة ثلاثية الأبعاد', description: 'إنشاء بطاقات زجاجية مع ظلال ناعمة', dueDate: '2026-04-15', completed: false },
+        { id: '2', title: 'تفعيل الوضع المظلم', description: 'إضافة زر للتبديل بين الثيمات', dueDate: '2026-04-10', completed: true },
+        { id: '3', title: 'إضافة خيار اللغة', description: 'دعم العربية والإنجليزية', dueDate: '2026-04-12', completed: false },
+      ];
+    };
+
+    // ----- Components -----
+    const TaskForm = ({ onAddTask, t, dir }) => {
+      const [title, setTitle] = React.useState('');
+      const [description, setDescription] = React.useState('');
+      const [dueDate, setDueDate] = React.useState('');
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (!title.trim()) return;
+        const newTask = {
+          id: Date.now().toString(),
+          title: title.trim(),
+          description: description.trim(),
+          dueDate: dueDate || '',
+          completed: false,
+        };
+        onAddTask(newTask);
+        setTitle('');
+        setDescription('');
+        setDueDate('');
+      };
+
+      return (
+        <form onSubmit={handleSubmit}>
+          <div className="form-row">
+            <input 
+              type="text" 
+              className="input-field" 
+              placeholder={t.taskTitlePlaceholder} 
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              required
+            />
+            <input 
+              type="date" 
+              className="input-field date-field" 
+              value={dueDate}
+              onChange={(e) => setDueDate(e.target.value)}
+            />
+            <button type="submit" className="submit-btn">
+              <i className="fas fa-plus-circle"></i> {t.addTask}
+            </button>
+          </div>
+          <textarea 
+            className="input-field textarea-field" 
+            placeholder={t.optionalDescPlaceholder} 
+            rows="2"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+          ></textarea>
+        </form>
+      );
+    };
+
+    const TaskItem = ({ task, onToggleComplete, onDelete, onEditTask, t }) => {
+      const [isEditing, setIsEditing] = React.useState(false);
+      const [editTitle, setEditTitle] = React.useState(task.title);
+      const [editDesc, setEditDesc] = React.useState(task.description || '');
+      const [editDue, setEditDue] = React.useState(task.dueDate || '');
+
+      const handleSaveEdit = () => {
+        if (!editTitle.trim()) return;
+        const updatedTask = {
+          ...task,
+          title: editTitle.trim(),
+          description: editDesc.trim(),
+          dueDate: editDue,
+        };
+        onEditTask(updatedTask);
+        setIsEditing(false);
+      };
+
+      const formatDueDate = (dateStr) => {
+        if (!dateStr) return t.noDueDate;
+        const date = new Date(dateStr);
+        return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+      };
+
+      if (isEditing) {
+        return (
+          <div className="task-item">
+            <div className="edit-form">
+              <input 
+                className="edit-input" 
+                value={editTitle} 
+                onChange={(e) => setEditTitle(e.target.value)}
+                placeholder={t.taskTitlePlaceholder}
+              />
+              <textarea 
+                className="edit-textarea" 
+                rows="2"
+                value={editDesc} 
+                onChange={(e) => setEditDesc(e.target.value)}
+                placeholder={t.optionalDescPlaceholder}
+              ></textarea>
+              <input 
+                type="date" 
+                className="edit-date" 
+                value={editDue} 
+                onChange={(e) => setEditDue(e.target.value)}
+              />
+              <div className="edit-actions">
+                <button className="icon-btn save-edit" onClick={handleSaveEdit}><i className="fas fa-check"></i> {t.editSave}</button>
+                <button className="icon-btn cancel-edit" onClick={() => setIsEditing(false)}><i className="fas fa-times"></i> {t.editCancel}</button>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <div className="task-item">
+          <div className="task-content">
+            <div className="task-title">
+              <span className={task.completed ? 'completed-title' : ''}>{task.title}</span>
+              <span className={`status-badge ${task.completed ? 'status-completed' : 'status-pending'}`}>
+                {task.completed ? t.statusDone : t.statusPending}
+              </span>
+            </div>
+            {task.description && <div className="task-desc">{task.description}</div>}
+            <div className="task-meta">
+              <span className="due-date"><i className="far fa-calendar-alt"></i> {formatDueDate(task.dueDate)}</span>
+            </div>
+          </div>
+          <div className="task-actions">
+            <div className="icon-btn complete-btn" onClick={() => onToggleComplete(task.id)} title={task.completed ? t.undoBtnTitle : t.completeBtnTitle}>
+              <i className={`fas ${task.completed ? 'fa-undo-alt' : 'fa-check'}`}></i>
+            </div>
+            <div className="icon-btn edit-btn" onClick={() => setIsEditing(true)} title={t.editBtnTitle}>
+              <i className="fas fa-pen"></i>
+            </div>
+            <div className="icon-btn delete-btn" onClick={() => onDelete(task.id)} title={t.deleteBtnTitle}>
+              <i className="fas fa-trash-alt"></i>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    const TaskList = ({ tasks, onToggleComplete, onDelete, onEditTask, t }) => {
+      if (tasks.length === 0) {
+        return <div className="empty-message"><i className="fas fa-clipboard-list"></i> {t.noTasks}</div>;
+      }
+      return (
+        <div className="task-list">
+          {tasks.map(task => (
+            <TaskItem 
+              key={task.id} 
+              task={task} 
+              onToggleComplete={onToggleComplete}
+              onDelete={onDelete}
+              onEditTask={onEditTask}
+              t={t}
+            />
+          ))}
+        </div>
+      );
+    };
+
+    // Main App
+    const App = () => {
+      const [tasks, setTasks] = React.useState([]);
+      const [filter, setFilter] = React.useState('all');
+      const [sortByDate, setSortByDate] = React.useState(false);
+      const [darkMode, setDarkMode] = React.useState(true);
+      const [language, setLanguage] = React.useState('en'); // 'en' or 'ar'
+      
+      const t = translations[language];
+      const dir = language === 'ar' ? 'rtl' : 'ltr';
+
+      React.useEffect(() => {
+        document.body.dir = dir;
+        document.documentElement.lang = language;
+        document.body.style.fontFamily = language === 'ar' ? "'Cairo', 'Inter', sans-serif" : "'Inter', 'Cairo', sans-serif";
+      }, [language, dir]);
+
+      React.useEffect(() => {
+        const initialTasks = loadFromLocal();
+        setTasks(initialTasks);
+      }, []);
+
+      React.useEffect(() => {
+        saveToLocal(tasks);
+      }, [tasks]);
+
+      React.useEffect(() => {
+        if (darkMode) {
+          document.body.classList.remove('light-mode');
+        } else {
+          document.body.classList.add('light-mode');
+        }
+      }, [darkMode]);
+
+      const addTask = (newTask) => {
+        setTasks(prev => [newTask, ...prev]);
+      };
+
+      const toggleComplete = (id) => {
+        setTasks(prev => prev.map(task => 
+          task.id === id ? { ...task, completed: !task.completed } : task
+        ));
+      };
+
+      const deleteTask = (id) => {
+        setTasks(prev => prev.filter(task => task.id !== id));
+      };
+
+      const editTask = (updatedTask) => {
+        setTasks(prev => prev.map(task => task.id === updatedTask.id ? updatedTask : task));
+      };
+
+      const getFilteredTasks = () => {
+        let filtered = [...tasks];
+        if (filter === 'completed') filtered = filtered.filter(t => t.completed === true);
+        else if (filter === 'pending') filtered = filtered.filter(t => t.completed === false);
+        return filtered;
+      };
+
+      const getSortedTasks = (filteredTasks) => {
+        if (!sortByDate) return filteredTasks;
+        return [...filteredTasks].sort((a, b) => {
+          if (!a.dueDate && !b.dueDate) return 0;
+          if (!a.dueDate) return 1;
+          if (!b.dueDate) return -1;
+          return new Date(a.dueDate) - new Date(b.dueDate);
+        });
+      };
+
+      const filtered = getFilteredTasks();
+      const displayedTasks = getSortedTasks(filtered);
+
+      return (
+        <div className="app-wrapper">
+          <div className="app-header">
+            <div className="title-section">
+              <h1><i className="fas fa-cube"></i> {t.appTitle}</h1>
+              <p>{t.appSubtitle}</p>
+            </div>
+            <div className="header-actions">
+              <div className="lang-toggle" onClick={() => setLanguage(language === 'en' ? 'ar' : 'en')}>
+                <i className="fas fa-globe"></i>
+                <span>{t.languageToggle}</span>
+              </div>
+              <div className="dark-toggle" onClick={() => setDarkMode(!darkMode)}>
+                <i className={`fas ${darkMode ? 'fa-sun' : 'fa-moon'}`}></i>
+                <span>{darkMode ? t.lightModeToggle : t.darkModeToggle}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="glass-card">
+            <TaskForm onAddTask={addTask} t={t} dir={dir} />
+          </div>
+
+          <div className="controls-bar">
+            <div className="filter-group">
+              <button className={`filter-btn ${filter === 'all' ? 'active' : ''}`} onClick={() => setFilter('all')}>{t.filterAll}</button>
+              <button className={`filter-btn ${filter === 'pending' ? 'active' : ''}`} onClick={() => setFilter('pending')}>{t.filterPending}</button>
+              <button className={`filter-btn ${filter === 'completed' ? 'active' : ''}`} onClick={() => setFilter('completed')}>{t.filterCompleted}</button>
+            </div>
+            <button className="sort-btn" onClick={() => setSortByDate(!sortByDate)}>
+              <i className={`fas ${sortByDate ? 'fa-sort-amount-down' : 'fa-sort-amount-up-alt'}`}></i>
+              {sortByDate ? t.sortByDateAsc : t.sortByDateDesc}
+            </button>
+          </div>
+
+          <div className="glass-card" style={{ padding: '1.2rem' }}>
+            <TaskList 
+              tasks={displayedTasks} 
+              onToggleComplete={toggleComplete}
+              onDelete={deleteTask}
+              onEditTask={editTask}
+              t={t}
+            />
+          </div>
+        </div>
+      );
+    };
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
